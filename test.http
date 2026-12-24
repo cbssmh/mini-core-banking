@@ -1,74 +1,40 @@
+### Create two accounts (on an empty database they get ids 1 and 2)
 POST http://localhost:8080/accounts
 Content-Type: application/json
 
-{
-  "accountNumber": "111-222-334",
-  "balance": 100000,
-  "ownerName": "seo"
-}
+{"accountNumber": "111-222-333", "balance": 100000, "ownerName": "seo"}
 
 ###
+POST http://localhost:8080/accounts
+Content-Type: application/json
 
+{"accountNumber": "111-222-999", "balance": 50000, "ownerName": "kim"}
+
+###
 GET http://localhost:8080/accounts
-###
-GET http://localhost:8080/accounts/1
-###
+
+### Transfer (send twice: the money moves once)
+POST http://localhost:8080/accounts/transfer
+Content-Type: application/json
+X-Request-ID: demo-transfer-1
+
+{"fromAccountId": 1, "toAccountId": 2, "amount": 5000, "idempotencyKey": "demo-key-1"}
+
+### Same key, different amount: 409
 POST http://localhost:8080/accounts/transfer
 Content-Type: application/json
 
-{
-  "fromAccountId": 1,
-  "toAccountId": 3,
-  "amount": 5000
-}
-###
+{"fromAccountId": 1, "toAccountId": 2, "amount": 6000, "idempotencyKey": "demo-key-1"}
+
+### Insufficient balance: 400, stored as FAILED
 POST http://localhost:8080/accounts/transfer
 Content-Type: application/json
+X-Request-ID: demo-failure-1
 
-{
-  "fromAccountId": 1,
-  "toAccountId": 3,
-  "amount": 99999999
-}
+{"fromAccountId": 1, "toAccountId": 2, "amount": 99999999, "idempotencyKey": "demo-key-2"}
 
 ###
 GET http://localhost:8080/transfers
-###
-GET http://localhost:8080/transfers/account/1
-###
-POST http://localhost:8080/accounts/transfer
-Content-Type: application/json
-
-{
-  "fromAccountId": 1,
-  "toAccountId": 1,
-  "amount": 1000
-}
-###
-POST http://localhost:8080/accounts/transfer
-Content-Type: application/json
-
-{
-  "fromAccountId": 1,
-  "toAccountId": 3,
-  "amount": 0
-}
 
 ###
-POST http://localhost:8080/accounts/transfer
-Content-Type: application/json
-
-{
-  "fromAccountId": 1,
-  "toAccountId": 3,
-  "amount": -1000
-}
-###
-POST http://localhost:8080/accounts
-Content-Type: application/json
-
-{
-"accountNumber": "111-222-999",
-"balance": 50000,
-"ownerName": "kim"
-}
+GET http://localhost:8080/transfers/reconciliation/failed
