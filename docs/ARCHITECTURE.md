@@ -25,3 +25,7 @@ see [the integrity case study](integrity-hardening.md).
 Rows use PostgreSQL BIGINT / Java Long integer units, without currency metadata.
 No external calls occur inside the transfer transaction. No ledger, automatic
 reconciliation or distributed transaction mechanism is implemented.
+
+RequestIdFilter puts the request id into the logging context. The application
+service logs one line per transfer attempt, and GlobalExceptionHandler logs
+rejected requests and the stack trace of unexpected errors.

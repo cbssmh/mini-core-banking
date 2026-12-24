@@ -22,6 +22,10 @@ spring:
     locations: ${FLYWAY_LOCATIONS:classpath:db/migration}
     baseline-on-migrate: ${FLYWAY_BASELINE_ON_MIGRATE:false}
 
+logging:
+  pattern:
+    level: "%5p [requestId=%X{requestId:-}]"
+
 server:
   port: ${SERVER_PORT:8080}
 

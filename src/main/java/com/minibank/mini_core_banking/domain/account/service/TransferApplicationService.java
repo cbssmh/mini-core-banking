@@ -5,10 +5,12 @@ import com.minibank.mini_core_banking.domain.account.dto.TransferResponse;
 import com.minibank.mini_core_banking.domain.account.exception.CustomException;
 import com.minibank.mini_core_banking.domain.account.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class TransferApplicationService {
@@ -23,7 +25,7 @@ public class TransferApplicationService {
         long startNanos = System.nanoTime();
         String outcome = "unknown";
         ErrorCode errorCode = null;
-        TransferProcessingResult result;
+        TransferProcessingResult result = null;
         try {
             result = transferProcessor.process(request);
             if (result.outcome() == TransferOutcome.REPLAY) {
@@ -48,12 +50,22 @@ public class TransferApplicationService {
             throw e;
         } finally {
             transferMetricsRecorder.recordDuration(startNanos, outcome, errorCode);
+            logOutcome(request, result, outcome, errorCode);
         }
         // process() has returned through the transactional proxy: FAILED is durable.
         if (result.outcome() == TransferOutcome.FAILED) {
             throw new CustomException(result.errorCode(), result.failureReason());
         }
         return result.response();
+    }
+
+    // One line per attempt. The idempotency key and owner names are never logged.
+    private void logOutcome(TransferRequest request, TransferProcessingResult result,
+                            String outcome, ErrorCode errorCode) {
+        Long transferId = result == null || result.response() == null ? null : result.response().getTransferId();
+        log.info("transfer outcome={} errorCode={} transferId={} fromAccountId={} toAccountId={}",
+                outcome, errorCode == null ? "NONE" : errorCode.name(), transferId,
+                request.getFromAccountId(), request.getToAccountId());
     }
 
     private void validateRequest(TransferRequest request) {

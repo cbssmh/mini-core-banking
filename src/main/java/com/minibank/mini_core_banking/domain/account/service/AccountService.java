@@ -6,6 +6,7 @@ import com.minibank.mini_core_banking.domain.account.exception.CustomException;
 import com.minibank.mini_core_banking.domain.account.exception.ErrorCode;
 import com.minibank.mini_core_banking.domain.account.repository.AccountRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,7 +22,7 @@ public class AccountService {
     public Account createAccount(CreateAccountRequest request) {
 
         if (accountRepository.existsByAccountNumber(request.getAccountNumber())) {
-            throw new CustomException(ErrorCode.INVALID_REQUEST, "이미 존재하는 계좌번호입니다.");
+            throw new CustomException(ErrorCode.DUPLICATE_ACCOUNT);
         }
 
         Account account = Account.builder()
@@ -30,7 +31,12 @@ public class AccountService {
                 .ownerName(request.getOwnerName())
                 .build();
 
-        return accountRepository.save(account);
+        try {
+            return accountRepository.save(account);
+        } catch (DataIntegrityViolationException e) {
+            // Another request inserted the same number after the check above.
+            throw new CustomException(ErrorCode.DUPLICATE_ACCOUNT);
+        }
     }
 
     public List<Account> getAccounts() {
